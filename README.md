@@ -152,7 +152,7 @@ Use either the file or the options, they are never mixed:
 
 The other options work in both cases. [Commands](#commands) lists all of them.
 
-Patterns that start with `*` need quotes. A mistake in the file, such as an unknown setting, is an error; the Claude Code hooks show it as a warning and work continues.
+Put patterns in quotes, because characters such as `*`, `{` and `#` have a special meaning in YAML. A mistake in the file, such as an unknown setting, is an error; the Claude Code hooks show it as a warning and work continues.
 
 ## Checking your files
 

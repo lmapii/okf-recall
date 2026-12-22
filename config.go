@@ -18,10 +18,12 @@ const configFile = ".okf-recall.yaml"
 
 const defaultMax = 5
 
+const quotesHint = "patterns with special characters need quotes"
+
 type config struct {
-	Docs   string   `yaml:"docs"`
-	Max    int      `yaml:"max"`
-	Ignore []string `yaml:"ignore"`
+	Docs   string    `yaml:"docs"`
+	Max    int       `yaml:"max"`
+	Ignore []*string `yaml:"ignore"` // the library drops empty items from a []string
 }
 
 // readConfig sets docs, max and ignore in o from the file in o.root.
@@ -37,17 +39,28 @@ func readConfig(o *options) error {
 	c := config{Max: defaultMax}
 	if err := yaml.Load(data, &c, yaml.WithKnownFields()); err != nil {
 		// Library errors can span lines.
-		return fmt.Errorf("%s: %s", configFile, strings.Join(strings.Fields(err.Error()), " "))
+		msg := strings.Join(strings.Fields(err.Error()), " ")
+		// Anything but LoadErrors is a syntax error, most likely from a pattern.
+		if values := (*yaml.LoadErrors)(nil); !errors.As(err, &values) {
+			msg += " (" + quotesHint + ")"
+		}
+		return fmt.Errorf("%s: %s", configFile, msg)
 	}
 	if c.Docs == "" {
 		return fmt.Errorf("%s: docs is missing", configFile)
 	}
-	for i, p := range c.Ignore {
-		if c.Ignore[i], err = ignorePattern(p); err != nil {
-			return fmt.Errorf("%s: ignore: %q: %w", configFile, p, err)
+	for i, item := range c.Ignore {
+		// YAML takes an unquoted # as a comment and ! as a type.
+		if item == nil || *item == "" {
+			return fmt.Errorf("%s: ignore: item %d is empty (%s)", configFile, i+1, quotesHint)
 		}
+		p, err := ignorePattern(*item)
+		if err != nil {
+			return fmt.Errorf("%s: ignore: %q: %w", configFile, *item, err)
+		}
+		o.ignore = append(o.ignore, p)
 	}
-	o.docs, o.max, o.ignore = c.Docs, c.Max, c.Ignore
+	o.docs, o.max = c.Docs, c.Max
 	return nil
 }
 

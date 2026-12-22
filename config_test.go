@@ -32,7 +32,10 @@ func TestConfigCheck(t *testing.T) {
 		{name: "no docs", config: "max: 3\n", code: 1, errParts: []string{"docs is missing"}},
 		{name: "unknown key", config: docs + "ignores: [x]\n", code: 1, errParts: []string{"ignores"}},
 		{name: "wrong type", config: docs + "max: many\n", code: 1, errParts: []string{"many"}},
-		{name: "unquoted star", config: docs + "ignore:\n  - **/x\n", code: 1, errParts: []string{".okf-recall.yaml"}},
+		{name: "unquoted star", config: docs + "ignore:\n  - **/x\n", code: 1, errParts: []string{".okf-recall.yaml", "quotes"}},
+		{name: "unquoted brace", config: docs + "ignore:\n  - {a,b}/**\n", code: 1, errParts: []string{"quotes"}},
+		{name: "unquoted hash", config: docs + "ignore:\n  - \"a/**\"\n  - #b#/**\n", code: 1, errParts: []string{"item 2 is empty", "quotes"}},
+		{name: "unquoted exclamation mark", config: docs + "ignore:\n  - !b/**\n", code: 1, errParts: []string{"item 1 is empty", "quotes"}},
 		{name: "invalid pattern", config: docs + "ignore: [\"[\"]\n", code: 1, errParts: []string{`"["`}},
 		{name: "absolute pattern", config: docs + "ignore: [/backend]\n", code: 1, errParts: []string{`"/backend"`}},
 	} {
@@ -82,6 +85,10 @@ func TestConfigMatch(t *testing.T) {
 	if code, out, errOut := call("docs: docs/okf\nmax: 1\n"); code != 0 || described(out) != 1 {
 		t.Errorf("max 1: %d, %q, %q", code, out, errOut)
 	}
+	// match doesn't use ignore, but a mistake is reported anyway.
+	if code, out, errOut := call("docs: docs/okf\nignore: [\"[\"]\n"); code != 1 || out != "" || !strings.Contains(errOut, `"["`) {
+		t.Errorf("invalid ignore: %d, %q, %q", code, out, errOut)
+	}
 	// The same value as the default, so only its presence gives it away.
 	if code, out, errOut := call("docs: docs/okf\n", "--max", "5"); code != 1 || out != "" || !strings.Contains(errOut, "--max") {
 		t.Errorf("mixed: %d, %q, %q", code, out, errOut)
@@ -90,6 +97,7 @@ func TestConfigMatch(t *testing.T) {
 
 func TestConfigHook(t *testing.T) {
 	root := setup(t)
+	writeDoc(t, root, "x1.md", "description: D\ntags: [order state]")
 	call := func(config string) string {
 		t.Helper()
 		writeFile(t, root, ".okf-recall.yaml", config)
@@ -103,7 +111,7 @@ func TestConfigHook(t *testing.T) {
 	if out := call("docs: docs/okf\nnonsense: 1\n"); !strings.Contains(out, `"systemMessage"`) || !strings.Contains(out, "nonsense") {
 		t.Errorf("broken file: %q", out)
 	}
-	if out := call("docs: docs/okf\n"); !strings.Contains(out, "docs/okf/states.md") {
+	if out := call("docs: docs/okf\nmax: 1\n"); !strings.Contains(out, "docs/okf/states.md") || strings.Count(out, "]: ") != 1 {
 		t.Errorf("good file: %q", out)
 	}
 }
