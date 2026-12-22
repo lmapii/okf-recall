@@ -48,6 +48,17 @@ func (l *list) UnmarshalYAML(n *yaml.Node) error {
 // Load reads the headers of all stable knowledge files below docs, a folder
 // relative to root. Files that can't be used are described in warnings.
 func Load(root, docs string) (files []File, warnings []string) {
+	files, findings := load(root, docs)
+	for _, f := range findings {
+		warnings = append(warnings, f.String())
+	}
+	return files, warnings
+}
+
+func load(root, docs string) (files []File, findings []Finding) {
+	fail := func(path, message string) {
+		findings = append(findings, Finding{path, message, true})
+	}
 	docs = slashed(docs)
 	// os.DirFS, unlike filepath.WalkDir, also follows docs if it is a symlink.
 	fsys := os.DirFS(filepath.Join(root, filepath.FromSlash(docs)))
@@ -57,9 +68,9 @@ func Load(root, docs string) (files []File, warnings []string) {
 		full := path.Join(docs, name)
 		if err != nil {
 			if name == "." && errors.Is(err, fs.ErrNotExist) {
-				warnings = append(warnings, fmt.Sprintf("knowledge folder %s not found", full))
+				fail("", fmt.Sprintf("knowledge folder %s not found", full))
 			} else {
-				warnings = append(warnings, fmt.Sprintf("%s: %v", full, err))
+				fail(full, err.Error())
 			}
 			return nil
 		}
@@ -72,12 +83,12 @@ func Load(root, docs string) (files []File, warnings []string) {
 		}
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
-			warnings = append(warnings, fmt.Sprintf("%s: %v", full, err))
+			fail(full, err.Error())
 			return nil
 		}
 		f, ok, err := parseHeader(data)
 		if err != nil {
-			warnings = append(warnings, fmt.Sprintf("%s: %v", full, err))
+			fail(full, err.Error())
 			return nil
 		}
 		if ok && f.Status == "stable" {
@@ -86,7 +97,7 @@ func Load(root, docs string) (files []File, warnings []string) {
 		}
 		return nil
 	})
-	return files, warnings
+	return files, findings
 }
 
 // parseHeader returns ok == false if data has no YAML header at all.
