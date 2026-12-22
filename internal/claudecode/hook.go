@@ -40,48 +40,34 @@ func Run(in io.Reader, out io.Writer, root, docs string, max int) error {
 		return fmt.Errorf("can't read hook event: %w", err)
 	}
 
-	var warnings []string
-	session, err := recall.OpenSession(ev.SessionID)
-	if err != nil {
-		warnings = append(warnings, fmt.Sprintf("can't remember what was listed: %v", err))
-	}
-
-	var paths []string
+	p := recall.Project{Root: root, Docs: docs, Max: max}
+	q := recall.Query{SessionID: ev.SessionID, AgentID: ev.AgentID}
 	switch ev.Name {
 	case "SessionStart":
-		if ev.Source == "compact" {
-			return session.Reset(ev.AgentID)
+		if ev.Source != "compact" {
+			return nil
 		}
-		return nil
+		session, err := recall.OpenSession(ev.SessionID)
+		if err != nil {
+			return err
+		}
+		return session.Reset(ev.AgentID)
 	case "UserPromptSubmit":
-		base := ev.Cwd
-		if base == "" {
-			base = root
-		}
-		for _, p := range recall.PromptPaths(ev.Prompt) {
-			if rel, ok := recall.RelPath(root, base, p); ok {
-				paths = append(paths, rel)
-			}
-		}
+		q.Prompt = ev.Prompt
+		q.Paths = p.RelPaths(ev.Cwd, recall.PromptPaths(ev.Prompt))
 	case "PostToolUse":
-		ev.Prompt = ""
-		if rel, ok := recall.RelPath(root, root, ev.ToolInput.FilePath); ok {
-			paths = append(paths, rel)
-		}
+		q.Paths = p.RelPaths("", []string{ev.ToolInput.FilePath})
 	default:
 		return nil
 	}
 
-	files, loadWarnings := recall.Load(root, docs)
-	warnings = append(warnings, loadWarnings...)
-	list := recall.Format(session.NewFiles(ev.AgentID, recall.Match(files, ev.Prompt, paths)), max)
-
+	list, warnings := p.Lookup(q)
 	var o output
 	if list != "" {
 		o.Specific = &specific{ev.Name, list}
 	}
-	if w := session.NewWarnings(warnings); len(w) > 0 {
-		o.SystemMessage = "okf-recall: " + strings.Join(w, "\nokf-recall: ")
+	if len(warnings) > 0 {
+		o.SystemMessage = "okf-recall: " + strings.Join(warnings, "\nokf-recall: ")
 	}
 	if o == (output{}) {
 		return nil
