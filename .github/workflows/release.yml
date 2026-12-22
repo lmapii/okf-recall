@@ -2,7 +2,11 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    # Full versions only: for others, such as v1.2, Go wouldn't embed the tag.
+    # From v2 on, the module path in go.mod must end in /v2 as well.
+    tags:
+      - "v[01].[0-9]+.[0-9]+"
+      - "v[01].[0-9]+.[0-9]+-*"
 
 permissions:
   contents: read
@@ -36,3 +40,5 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Otherwise an older pre-release tag on the same commit is picked.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
