@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,12 +12,14 @@ import (
 	"runtime/debug"
 
 	"github.com/lmapii/okf-recall/internal/claudecode"
+	"github.com/lmapii/okf-recall/internal/copilot"
 	"github.com/lmapii/okf-recall/internal/recall"
 )
 
 const usage = `Usage:
   okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
   okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
+  okf-recall hook copilot [--docs DIR] [--root DIR] [--max N]
   okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
   okf-recall --version
 
@@ -25,7 +28,7 @@ Without --docs, the settings docs, max and ignore come from .okf-recall.yaml in 
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-// run never returns 2: Claude Code takes that as a request to block the user.
+// run never returns 2: Claude Code and Copilot can take that as a request to block.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) >= 1 && args[0] == "match" {
 		if err := match(args[1:], stdout, stderr); err != nil {
@@ -34,11 +37,17 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
-	if len(args) >= 2 && args[0] == "hook" && args[1] == "claude-code" {
-		if err := hook(args[2:], stdin, stdout); err != nil {
-			claudecode.Warn(stdout, err)
+	if len(args) >= 2 && args[0] == "hook" {
+		if a, ok := adapters[args[1]]; ok {
+			event, err := io.ReadAll(stdin)
+			if err == nil {
+				err = hook(a, args[2:], event, stdout)
+			}
+			if err != nil {
+				a.warn(event, stdout, err)
+			}
+			return 0
 		}
-		return 0
 	}
 	if len(args) >= 1 && args[0] == "check" {
 		failed, err := check(args[1:], stdout)
@@ -155,7 +164,23 @@ func match(args []string, stdout, stderr io.Writer) error {
 	return err
 }
 
-func hook(args []string, stdin io.Reader, stdout io.Writer) (err error) {
+// adapter translates the hook events of one agent.
+type adapter struct {
+	run  func(event []byte, out io.Writer, p recall.Project) error
+	warn func(event []byte, out io.Writer, err error)
+}
+
+var adapters = map[string]adapter{
+	"claude-code": {
+		run: func(event []byte, out io.Writer, p recall.Project) error {
+			return claudecode.Run(bytes.NewReader(event), out, p.Root, p.Docs, p.Max)
+		},
+		warn: func(_ []byte, out io.Writer, err error) { claudecode.Warn(out, err) },
+	},
+	"copilot": {copilot.Run, copilot.Warn},
+}
+
+func hook(a adapter, args []string, event []byte, stdout io.Writer) (err error) {
 	// An unhandled panic would exit with 2.
 	defer func() {
 		if r := recover(); r != nil {
@@ -168,5 +193,5 @@ func hook(args []string, stdin io.Reader, stdout io.Writer) (err error) {
 	if err := parse(fs, &o, args); err != nil {
 		return err
 	}
-	return claudecode.Run(stdin, stdout, o.root, o.docs, o.max)
+	return a.run(event, stdout, recall.Project{Root: o.root, Docs: o.docs, Max: o.max})
 }
