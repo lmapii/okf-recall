@@ -4,7 +4,8 @@ set -euo pipefail
 
 # Volumes are created root-owned; hand them to the dev user.
 sudo chown vscode /go/pkg
-sudo chown -R vscode:vscode /home/vscode/.claude /go/pkg/mod
+sudo chown vscode:vscode /home/vscode/.config
+sudo chown -R vscode:vscode /home/vscode/.claude /home/vscode/.config/gh /go/pkg/mod
 
 # Fetch modules once go.mod exists.
 if [ -f go.mod ]; then

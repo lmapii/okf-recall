@@ -10,7 +10,9 @@
     // feature's own fallback install fails on trixie.
     "ghcr.io/devcontainers/features/node:1": {},
     // Claude Code CLI, for the hook checks in A7 and the trial in A8.
-    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
+    // GitHub CLI, for pull requests, CI runs and releases.
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
 
   // Make sure Node is in place before Claude Code installs.
@@ -28,7 +30,9 @@
 
   "mounts": [
     "source=okf-recall-claude-config,target=/home/vscode/.claude,type=volume",
-    "source=okf-recall-go-cache,target=/go/pkg/mod,type=volume"
+    "source=okf-recall-go-cache,target=/go/pkg/mod,type=volume",
+    // Keeps the `gh auth login` across rebuilds.
+    "source=okf-recall-gh-config,target=/home/vscode/.config/gh,type=volume"
   ],
 
   "remoteUser": "vscode",
