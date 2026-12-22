@@ -1,0 +1,53 @@
+{
+  // Dev container for okf-recall (see _tasks/bootstrap.md, A6-A8).
+  // Go toolchain for building and testing; Claude Code inside the container
+  // so the `hook claude-code` integration can be tried end to end.
+  "name": "okf-recall",
+  "image": "mcr.microsoft.com/devcontainers/go:1.27-trixie",
+
+  "features": {
+    // Required by the Claude Code feature; the Go image has no Node, and the
+    // feature's own fallback install fails on trixie.
+    "ghcr.io/devcontainers/features/node:1": {},
+    // Claude Code CLI, for the hook checks in A7 and the trial in A8.
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  // Make sure Node is in place before Claude Code installs.
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/anthropics/devcontainer-features/claude-code"
+  ],
+
+  "containerEnv": {
+    // Keep Claude Code login and settings in the volume below, so they survive rebuilds.
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    // okf-recall is pure Go; cgo-free builds cross-compile cleanly for all release targets.
+    "CGO_ENABLED": "0"
+  },
+
+  "mounts": [
+    "source=okf-recall-claude-config,target=/home/vscode/.claude,type=volume",
+    "source=okf-recall-go-cache,target=/go/pkg/mod,type=volume"
+  ],
+
+  "remoteUser": "vscode",
+
+  "postCreateCommand": "bash .devcontainer/postCreateCommand.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "go.toolsManagement.autoUpdate": false,
+        "go.lintTool": "staticcheck",
+        "[go]": {
+          "editor.formatOnSave": true
+        }
+      }
+    }
+  }
+}

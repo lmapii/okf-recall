@@ -1,0 +1,113 @@
+// Command okf-recall points a coding agent to relevant knowledge files.
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/lmapii/okf-recall/internal/claudecode"
+	"github.com/lmapii/okf-recall/internal/recall"
+)
+
+const usage = `Usage:
+  okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
+  okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
+`
+
+func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+
+// run never returns 2: Claude Code takes that as a request to block the user.
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) >= 1 && args[0] == "match" {
+		if err := match(args[1:], stdout, stderr); err != nil {
+			fmt.Fprintln(stderr, "okf-recall:", err)
+			return 1
+		}
+		return 0
+	}
+	if len(args) >= 2 && args[0] == "hook" && args[1] == "claude-code" {
+		if err := hook(args[2:], stdin, stdout); err != nil {
+			claudecode.Warn(stdout, err)
+		}
+		return 0
+	}
+	fmt.Fprint(stderr, usage)
+	return 1
+}
+
+type options struct {
+	root, docs string
+	max        int
+}
+
+func parse(fs *flag.FlagSet, args []string) (o options, err error) {
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&o.root, "root", ".", "")
+	fs.StringVar(&o.docs, "docs", "", "")
+	fs.IntVar(&o.max, "max", 5, "")
+	if err := fs.Parse(args); err != nil {
+		return o, err
+	}
+	if fs.NArg() > 0 {
+		return o, fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	if o.docs == "" {
+		return o, errors.New("--docs is required")
+	}
+	o.root, err = filepath.Abs(o.root)
+	return o, err
+}
+
+func match(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("match", flag.ContinueOnError)
+	prompt := fs.String("prompt", "", "")
+	file := fs.String("file", "", "")
+	sessionID := fs.String("session", "", "")
+	o, err := parse(fs, args)
+	if errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(stdout, usage)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if *prompt == "" && *file == "" {
+		return errors.New("--prompt or --file is required")
+	}
+
+	var paths []string
+	for _, p := range append(recall.PromptPaths(*prompt), *file) {
+		if rel, ok := recall.RelPath(o.root, o.root, p); ok {
+			paths = append(paths, rel)
+		}
+	}
+	session, err := recall.OpenSession(*sessionID)
+	if err != nil {
+		fmt.Fprintln(stderr, "okf-recall: can't remember what was listed:", err)
+	}
+	files, warnings := recall.Load(o.root, o.docs)
+	for _, w := range session.NewWarnings(warnings) {
+		fmt.Fprintln(stderr, "okf-recall:", w)
+	}
+	files = session.NewFiles("", recall.Match(files, *prompt, paths))
+	_, err = io.WriteString(stdout, recall.Format(files, o.max))
+	return err
+}
+
+func hook(args []string, stdin io.Reader, stdout io.Writer) (err error) {
+	// An unhandled panic would exit with 2.
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("internal error: %v", r)
+		}
+	}()
+	o, err := parse(flag.NewFlagSet("hook", flag.ContinueOnError), args)
+	if err != nil {
+		return err
+	}
+	return claudecode.Run(stdin, stdout, o.root, o.docs, o.max)
+}
