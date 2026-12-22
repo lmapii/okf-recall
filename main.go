@@ -15,10 +15,12 @@ import (
 )
 
 const usage = `Usage:
-  okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
-  okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
-  okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
+  okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
+  okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
+  okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
   okf-recall --version
+
+Without --docs, the settings docs, max and ignore come from .okf-recall.yaml in --root.
 `
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
@@ -65,25 +67,54 @@ func versionOf(info *debug.BuildInfo, ok bool) string {
 	return info.Main.Version
 }
 
-type options struct{ root, docs string }
+type options struct {
+	root, docs string
+	max        int
+	ignore     []string
+}
 
-func maxFlag(fs *flag.FlagSet) *int { return fs.Int("max", 5, "") }
+func maxFlag(fs *flag.FlagSet, o *options) { fs.IntVar(&o.max, "max", defaultMax, "") }
 
-func parse(fs *flag.FlagSet, args []string) (o options, err error) {
+func ignoreFlag(fs *flag.FlagSet, o *options) {
+	fs.Func("ignore", "", func(p string) error {
+		p, err := ignorePattern(p)
+		if err == nil {
+			o.ignore = append(o.ignore, p)
+		}
+		return err
+	})
+}
+
+// parse fills o from args or, without --docs, from the config file.
+func parse(fs *flag.FlagSet, o *options, args []string) (err error) {
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.root, "root", ".", "")
 	fs.StringVar(&o.docs, "docs", "", "")
 	if err := fs.Parse(args); err != nil {
-		return o, err
+		return err
 	}
 	if fs.NArg() > 0 {
-		return o, fmt.Errorf("unexpected argument %q", fs.Arg(0))
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
-	if o.docs == "" {
-		return o, errors.New("--docs is required")
+	if o.root, err = filepath.Abs(o.root); err != nil {
+		return err
 	}
-	o.root, err = filepath.Abs(o.root)
-	return o, err
+
+	// Values can't tell an option that was left out from one set to its default.
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	if given["docs"] {
+		if o.docs == "" {
+			return errors.New("--docs is empty")
+		}
+		return nil
+	}
+	for _, name := range []string{"max", "ignore"} {
+		if given[name] {
+			return fmt.Errorf("--%s needs --docs; without --docs, set %s in %s", name, name, configFile)
+		}
+	}
+	return readConfig(o)
 }
 
 func match(args []string, stdout, stderr io.Writer) error {
@@ -91,8 +122,9 @@ func match(args []string, stdout, stderr io.Writer) error {
 	prompt := fs.String("prompt", "", "")
 	file := fs.String("file", "", "")
 	sessionID := fs.String("session", "", "")
-	max := maxFlag(fs)
-	o, err := parse(fs, args)
+	var o options
+	maxFlag(fs, &o)
+	err := parse(fs, &o, args)
 	if errors.Is(err, flag.ErrHelp) {
 		fmt.Fprint(stdout, usage)
 		return nil
@@ -119,7 +151,7 @@ func match(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprintln(stderr, "okf-recall:", w)
 	}
 	files = session.NewFiles("", recall.Match(files, *prompt, paths))
-	_, err = io.WriteString(stdout, recall.Format(files, *max))
+	_, err = io.WriteString(stdout, recall.Format(files, o.max))
 	return err
 }
 
@@ -131,10 +163,10 @@ func hook(args []string, stdin io.Reader, stdout io.Writer) (err error) {
 		}
 	}()
 	fs := flag.NewFlagSet("hook", flag.ContinueOnError)
-	max := maxFlag(fs)
-	o, err := parse(fs, args)
-	if err != nil {
+	var o options
+	maxFlag(fs, &o)
+	if err := parse(fs, &o, args); err != nil {
 		return err
 	}
-	return claudecode.Run(stdin, stdout, o.root, o.docs, *max)
+	return claudecode.Run(stdin, stdout, o.root, o.docs, o.max)
 }

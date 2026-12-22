@@ -8,8 +8,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/bmatcuk/doublestar/v4"
-
 	"github.com/lmapii/okf-recall/internal/recall"
 )
 
@@ -18,20 +16,9 @@ import (
 func check(args []string, stdout io.Writer) (failed bool, err error) {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	strict := fs.Bool("strict", false, "")
-	var ignore []string
-	fs.Func("ignore", "", func(p string) error {
-		if strings.HasPrefix(p, "/") {
-			return errors.New("path patterns start at --root, without a leading /")
-		}
-		// Common spellings of a folder that would never match.
-		p = strings.TrimRight(strings.TrimPrefix(p, "./"), "/")
-		if p == "" || !doublestar.ValidatePattern(p) {
-			return errors.New("invalid path pattern")
-		}
-		ignore = append(ignore, p)
-		return nil
-	})
-	o, err := parse(fs, args)
+	var o options
+	ignoreFlag(fs, &o)
+	err = parse(fs, &o, args)
 	if errors.Is(err, flag.ErrHelp) {
 		fmt.Fprint(stdout, usage)
 		return false, nil
@@ -45,7 +32,7 @@ func check(args []string, stdout io.Writer) (failed bool, err error) {
 		workspace := os.Getenv("GITHUB_WORKSPACE")
 		format = func(f recall.Finding) string { return annotation(f, workspace, o.root) }
 	}
-	for _, f := range recall.Check(o.root, o.docs, ignore) {
+	for _, f := range recall.Check(o.root, o.docs, o.ignore) {
 		failed = failed || f.Error || *strict
 		if _, err := fmt.Fprintln(stdout, format(f)); err != nil {
 			return failed, err
