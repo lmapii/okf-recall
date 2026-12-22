@@ -82,7 +82,7 @@ func Format(files []File, max int) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("Relevant team knowledge. Open what applies to your task before continuing.\n\n")
+	b.WriteString("Relevant knowledge. Open what applies to your task before continuing.\n\n")
 	for i, f := range files {
 		if i >= max {
 			fmt.Fprintf(&b, "- %s\n", f.Path)

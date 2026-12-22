@@ -183,7 +183,7 @@ func TestFormat(t *testing.T) {
 		{Path: "d/b.md", Type: "Reference", Title: "Title"},
 		{Path: "d/c.md", Type: "X", Description: "Hidden"},
 	}
-	want := "Relevant team knowledge. Open what applies to your task before continuing.\n\n" +
+	want := "Relevant knowledge. Open what applies to your task before continuing.\n\n" +
 		"- d/a.md [Decision]: One two.\n- d/b.md [Reference]: Title\n- d/c.md\n"
 	if got := Format(files, 2); got != want {
 		t.Errorf("got %q", got)
