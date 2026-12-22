@@ -202,19 +202,9 @@ okf-recall --version
 
 What was already listed is remembered in `okf-recall` in the user's cache folder, for up to 30 days.
 
-## Releasing
+## Contributing
 
-Push a version tag from `main`:
-
-```
-git switch main && git pull
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-GitHub runs all checks again, then publishes the release. A tag such as `v0.1.0-rc.1` makes a pre-release.
-
-The dev container Feature in `features/` has its own version and installs any release, so it only needs publishing when it changes itself: raise `version` in `devcontainer-feature.json`, merge, then start the "Dev container Feature" workflow on `main`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and release okf-recall.
 
 ## License
 
