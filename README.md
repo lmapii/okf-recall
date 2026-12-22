@@ -146,6 +146,7 @@ docs/okf/b.md: warning: "backend/**" matches no file
 | --- | --- |
 | The knowledge folder doesn't exist | Error |
 | The file can't be used: unreadable header, no `type`, unknown `status` or invalid path pattern | Error |
+| The header doesn't start on the first line | Error |
 | Neither `tags` nor `x-okf-recall-applies-to` is set | Error |
 | A path pattern matches no file in the project | Warning |
 | There is no `description` | Warning |

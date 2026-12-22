@@ -40,6 +40,20 @@ func TestCheck(t *testing.T) {
 	}
 }
 
+func TestCheckMisplacedHeader(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "docs/okf/a.md", "\n \r\n---\ntype: X\ndescription: D\ntags: [a]\n---\n")
+	write(t, root, "docs/okf/plain.md", "\n# No header\n\n---\n")
+	write(t, root, "docs/okf/empty.md", "\n")
+	want := []Finding{{"docs/okf/a.md", "never listed: the header must start on the first line", true}}
+	if got := Check(root, "docs/okf", nil); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if files, warnings := Load(root, "docs/okf"); len(files) != 0 || len(warnings) != 0 {
+		t.Errorf("Load must stay silent, got %v, %q", files, warnings)
+	}
+}
+
 func TestCheckMissingFolder(t *testing.T) {
 	want := []Finding{{"", "knowledge folder docs/okf not found", true}}
 	if got := Check(t.TempDir(), "docs/okf", nil); !reflect.DeepEqual(got, want) {
