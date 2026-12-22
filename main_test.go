@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -60,6 +61,26 @@ func TestMatchCommand(t *testing.T) {
 	call("--session", "s", "--file", "backend/orders.ts")
 	if _, out, errOut := call("--session", "s", "--file", "backend/orders.ts"); out != "" || errOut != "" {
 		t.Errorf("repeat in session: %q, %q", out, errOut)
+	}
+}
+
+func TestMatchDefaultMax(t *testing.T) {
+	root := setup(t)
+	for i := 1; i <= 6; i++ {
+		writeDoc(t, root, fmt.Sprintf("m%d.md", i), "description: D\ntags: [many]")
+	}
+	var o, e strings.Builder
+	if code := run([]string{"match", "--root", root, "--docs", "docs/okf", "--prompt", "many"}, nil, &o, &e); code != 0 {
+		t.Fatalf("exit %d, %q", code, e.String())
+	}
+	out := o.String()
+	for i := 1; i <= 5; i++ {
+		if want := fmt.Sprintf("- docs/okf/m%d.md [X]: D\n", i); !strings.Contains(out, want) {
+			t.Errorf("%q missing in %q", want, out)
+		}
+	}
+	if !strings.Contains(out, "docs/okf/m6.md") || strings.Contains(out, "docs/okf/m6.md [X]") {
+		t.Errorf("the sixth file should be listed by path only: %q", out)
 	}
 }
 
