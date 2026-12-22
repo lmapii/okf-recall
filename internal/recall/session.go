@@ -41,7 +41,7 @@ func removeOld(base string) {
 	entries, _ := os.ReadDir(base)
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > sessionMaxAge {
-			os.RemoveAll(filepath.Join(base, e.Name()))
+			_ = os.RemoveAll(filepath.Join(base, e.Name()))
 		}
 	}
 }
@@ -91,7 +91,7 @@ func (s *Session) first(group, item string) bool {
 	if err != nil {
 		return !errors.Is(err, fs.ErrExist)
 	}
-	f.Close()
+	_ = f.Close()
 	return true
 }
 
