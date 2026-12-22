@@ -17,6 +17,7 @@ import (
 const usage = `Usage:
   okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
   okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
+  okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
   okf-recall --version
 `
 
@@ -37,6 +38,16 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
+	if len(args) >= 1 && args[0] == "check" {
+		failed, err := check(args[1:], stdout)
+		if err != nil {
+			fmt.Fprintln(stderr, "okf-recall:", err)
+		}
+		if failed || err != nil {
+			return 1
+		}
+		return 0
+	}
 	if len(args) >= 1 && args[0] == "--version" {
 		fmt.Fprintln(stdout, "okf-recall", versionOf(debug.ReadBuildInfo()))
 		return 0
@@ -54,16 +65,14 @@ func versionOf(info *debug.BuildInfo, ok bool) string {
 	return info.Main.Version
 }
 
-type options struct {
-	root, docs string
-	max        int
-}
+type options struct{ root, docs string }
+
+func maxFlag(fs *flag.FlagSet) *int { return fs.Int("max", 5, "") }
 
 func parse(fs *flag.FlagSet, args []string) (o options, err error) {
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.root, "root", ".", "")
 	fs.StringVar(&o.docs, "docs", "", "")
-	fs.IntVar(&o.max, "max", 5, "")
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
@@ -82,6 +91,7 @@ func match(args []string, stdout, stderr io.Writer) error {
 	prompt := fs.String("prompt", "", "")
 	file := fs.String("file", "", "")
 	sessionID := fs.String("session", "", "")
+	max := maxFlag(fs)
 	o, err := parse(fs, args)
 	if errors.Is(err, flag.ErrHelp) {
 		fmt.Fprint(stdout, usage)
@@ -109,7 +119,7 @@ func match(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprintln(stderr, "okf-recall:", w)
 	}
 	files = session.NewFiles("", recall.Match(files, *prompt, paths))
-	_, err = io.WriteString(stdout, recall.Format(files, o.max))
+	_, err = io.WriteString(stdout, recall.Format(files, *max))
 	return err
 }
 
@@ -120,9 +130,11 @@ func hook(args []string, stdin io.Reader, stdout io.Writer) (err error) {
 			err = fmt.Errorf("internal error: %v", r)
 		}
 	}()
-	o, err := parse(flag.NewFlagSet("hook", flag.ContinueOnError), args)
+	fs := flag.NewFlagSet("hook", flag.ContinueOnError)
+	max := maxFlag(fs)
+	o, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
-	return claudecode.Run(stdin, stdout, o.root, o.docs, o.max)
+	return claudecode.Run(stdin, stdout, o.root, o.docs, *max)
 }
