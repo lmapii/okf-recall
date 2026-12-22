@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -135,5 +136,23 @@ func TestHookNeverFails(t *testing.T) {
 	var o, e strings.Builder
 	if code := run([]string{"hook", "unknown"}, nil, &o, &e); code != 1 {
 		t.Errorf("unknown harness: exit %d", code)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	tagged := &debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}}
+	if v := versionOf(tagged, true); v != "v1.2.3" {
+		t.Errorf("tagged: %q", v)
+	}
+	if v := versionOf(nil, false); v != "unknown" {
+		t.Errorf("no build info: %q", v)
+	}
+	if v := versionOf(&debug.BuildInfo{}, true); v != "unknown" {
+		t.Errorf("empty version: %q", v)
+	}
+	var o, e strings.Builder
+	code := run([]string{"--version"}, nil, &o, &e)
+	if code != 0 || !strings.HasPrefix(o.String(), "okf-recall ") || !strings.HasSuffix(o.String(), "\n") || e.Len() > 0 {
+		t.Errorf("command: %d, %q, %q", code, o.String(), e.String())
 	}
 }

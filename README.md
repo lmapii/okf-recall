@@ -41,6 +41,7 @@ x-okf-recall-applies-to: ["backend/**/orders*"]
 ```
 okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
 okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
+okf-recall --version
 ```
 
 `--root` defaults to the current folder. `--max` (default 5) limits how many files are listed with a description; the rest are listed by path. `--session` makes `match` list each file only once per ID.

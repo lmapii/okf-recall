@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
 	"github.com/lmapii/okf-recall/internal/claudecode"
 	"github.com/lmapii/okf-recall/internal/recall"
@@ -16,6 +17,7 @@ import (
 const usage = `Usage:
   okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
   okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
+  okf-recall --version
 `
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
@@ -35,8 +37,21 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
+	if len(args) >= 1 && args[0] == "--version" {
+		fmt.Fprintln(stdout, "okf-recall", versionOf(debug.ReadBuildInfo()))
+		return 0
+	}
 	fmt.Fprint(stderr, usage)
 	return 1
+}
+
+// versionOf returns the version Go embeds: the release tag, both in released
+// builds and after go install.
+func versionOf(info *debug.BuildInfo, ok bool) string {
+	if !ok || info.Main.Version == "" {
+		return "unknown"
+	}
+	return info.Main.Version
 }
 
 type options struct {
