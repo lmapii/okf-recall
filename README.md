@@ -211,7 +211,7 @@ With a [config file](#config-file), leave out `--docs docs/okf`.
 | --- | --- |
 | Claude Code | [docs/claude-code.md](docs/claude-code.md) |
 | GitHub Copilot CLI | [docs/copilot.md](docs/copilot.md) |
-| GitHub Copilot in VS Code | The same as for the CLI, but [not tried yet](docs/copilot.md#not-tried-yet) |
+| GitHub Copilot in VS Code | The same as for the CLI, with **Copilot** as the session target, but [not tried yet](docs/copilot.md#not-tried-yet) |
 
 For any other agent, `okf-recall match` prints the same list as plain text. Call it from a script, or tell the agent in its instructions (such as `AGENTS.md`) to run it before starting a task:
 

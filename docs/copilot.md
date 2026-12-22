@@ -39,7 +39,7 @@ GitHub's documentation says that Copilot ignores what a hook returns for a promp
 
 ## Not tried yet
 
-- **VS Code.** According to [its documentation](https://code.visualstudio.com/docs/copilot/customization/hooks), it uses the same hooks and the same file.
+- **VS Code.** Choose **Copilot** as the session target. According to [its documentation](https://code.visualstudio.com/docs/copilot/customization/hooks), this uses the same hooks and the same file as the CLI. The older **Local** target works differently and isn't supported: you may get no lists there, and no warning either.
 - **Subagents.** They should get their own list, as in Claude Code.
 
 The Copilot cloud agent isn't supported.
