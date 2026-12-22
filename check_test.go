@@ -84,13 +84,15 @@ func TestCheckCommand(t *testing.T) {
 func TestCheckAnnotations(t *testing.T) {
 	workspace := t.TempDir()
 	root := filepath.Join(workspace, "app")
+	writeDoc(t, root, "a,b.md", never)
 	writeDoc(t, root, "a.md", never)
 	writeDoc(t, root, "b.md", backend)
 	writeDoc(t, root, "c.md", "description: D\nx-okf-recall-applies-to: ['100%/**']")
 	t.Setenv("GITHUB_ACTIONS", "true")
 
 	t.Setenv("GITHUB_WORKSPACE", root)
-	want := "::error file=docs/okf/a.md::docs/okf/a.md: " + neverText +
+	want := "::error file=docs/okf/a%2Cb.md::docs/okf/a,b.md: " + neverText +
+		"::error file=docs/okf/a.md::docs/okf/a.md: " + neverText +
 		"::warning file=docs/okf/b.md::docs/okf/b.md: \"backend/**\" matches no file\n" +
 		"::warning file=docs/okf/c.md::docs/okf/c.md: \"100%25/**\" matches no file\n"
 	if code, out, _ := runCheck(root); code != 1 || out != want {
@@ -98,7 +100,7 @@ func TestCheckAnnotations(t *testing.T) {
 	}
 
 	t.Setenv("GITHUB_WORKSPACE", workspace)
-	if _, out, _ := runCheck(root); !strings.HasPrefix(out, "::error file=app/docs/okf/a.md::docs/okf/a.md: ") {
+	if _, out, _ := runCheck(root); !strings.HasPrefix(out, "::error file=app/docs/okf/a%2Cb.md::docs/okf/a,b.md: ") {
 		t.Errorf("root below the workspace: got %q", out)
 	}
 
