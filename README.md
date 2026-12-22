@@ -12,6 +12,10 @@ It never inserts file contents and never blocks anything.
 
 ## Install
 
+Download the archive for your system from the [releases page](https://github.com/lmapii/okf-recall/releases), unpack it and put `okf-recall` in a folder on your `PATH`. The programs aren't signed, so Windows and macOS may warn about the first start or block it.
+
+Or, with Go installed:
+
 ```
 go install github.com/lmapii/okf-recall@latest
 ```
@@ -76,3 +80,19 @@ Observed with Claude Code 2.1.355 on Linux:
 - Start Claude Code in the workspace root. In a subfolder it doesn't load these hooks.
 - If okf-recall isn't installed, each hook reports a non-blocking error and work continues.
 - Files the agent only sees in search results or through shell commands don't trigger a list.
+
+## Releasing
+
+Push a version tag from `main`:
+
+```
+git switch main && git pull
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub runs all checks again, then publishes the release. A tag such as `v0.1.0-rc.1` makes a pre-release.
+
+## License
+
+[MIT](LICENSE)
