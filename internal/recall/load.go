@@ -18,13 +18,31 @@ import (
 
 // File is the header of one knowledge file.
 type File struct {
-	Path        string   `yaml:"-"` // relative to the workspace root, forward slashes
-	Type        string   `yaml:"type"`
-	Title       string   `yaml:"title"`
-	Description string   `yaml:"description"`
-	Tags        []string `yaml:"tags"`
-	Status      string   `yaml:"status"`
-	AppliesTo   []string `yaml:"x-okf-recall-applies-to"`
+	Path        string `yaml:"-"` // relative to the workspace root, forward slashes
+	Type        string `yaml:"type"`
+	Title       string `yaml:"title"`
+	Description string `yaml:"description"`
+	Tags        list   `yaml:"tags"`
+	Status      string `yaml:"status"`
+	AppliesTo   list   `yaml:"x-okf-recall-applies-to"`
+}
+
+// list also accepts a single item without brackets, as OKF requires.
+type list []string
+
+func (l *list) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		var item string
+		if err := n.Decode(&item); err != nil {
+			return err
+		}
+		*l = nil
+		if item != "" {
+			*l = list{item}
+		}
+		return nil
+	}
+	return n.Decode((*[]string)(l))
 }
 
 // Load reads the headers of all stable knowledge files below docs, a folder

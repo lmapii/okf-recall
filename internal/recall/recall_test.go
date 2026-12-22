@@ -50,7 +50,7 @@ func TestLoad(t *testing.T) {
 	if got, want := filePaths(files), []string{"docs/okf/a.md", "docs/okf/sub/crlf.md"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}
-	if got := files[0].Tags; !reflect.DeepEqual(got, []string{"x", "404"}) {
+	if got := files[0].Tags; !reflect.DeepEqual(got, list{"x", "404"}) {
 		t.Errorf("tags = %v", got)
 	}
 	if len(warnings) != 6 {
@@ -255,5 +255,32 @@ func TestSessionParallel(t *testing.T) {
 	wg.Wait()
 	if total != 1 {
 		t.Errorf("listed %d times, want once", total)
+	}
+}
+
+// OKF: a consumer must accept one item as a list with one item, and must not
+// split it at commas.
+func TestSingleItemLists(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "docs/one.md", "---\ntype: X\ntags: refund, partial\nx-okf-recall-applies-to: \"api/**\"\n---\n")
+	write(t, root, "docs/number.md", "---\ntype: X\ntags: 404\n---\n")
+	write(t, root, "docs/empty.md", "---\ntype: X\ntags:\nx-okf-recall-applies-to:\n---\n")
+	files, warnings := Load(root, "docs")
+	if len(files) != 3 || len(warnings) != 0 {
+		t.Fatalf("got %v, warnings %q", files, warnings)
+	}
+	for _, c := range []struct {
+		prompt string
+		paths  []string
+		want   []string
+	}{
+		{"a refund, partial", nil, []string{"docs/one.md"}},
+		{"a refund", nil, nil},
+		{"error 404", nil, []string{"docs/number.md"}},
+		{"", []string{"api/x.go"}, []string{"docs/one.md"}},
+	} {
+		if got := filePaths(Match(files, c.prompt, c.paths)); len(got)+len(c.want) > 0 && !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%q %q: got %q, want %q", c.prompt, c.paths, got, c.want)
+		}
 	}
 }
