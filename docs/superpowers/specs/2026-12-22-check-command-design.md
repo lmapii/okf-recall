@@ -27,6 +27,7 @@ okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
 | --- | --- |
 | Knowledge folder missing | Error |
 | File can't be used: unreadable header, no `type`, unknown `status`, invalid path pattern (all reported by `Load` today) | Error |
+| Header after blank lines instead of on the first line (`match` and the hooks stay silent) | Error |
 | Stable file with neither `tags` nor `x-okf-recall-applies-to`: never listed | Error |
 | Path pattern matches no file in the project | Warning |
 | No `description` | Warning |
@@ -39,7 +40,7 @@ okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
 All files on disk below `--root`, matched with the same code as in the hooks.
 
 - `.git` and `node_modules` are always skipped, at any depth.
-- `--ignore` skips more. It can be repeated and uses the same pattern style as `x-okf-recall-applies-to`, starting at `--root`. A pattern that matches a folder skips everything in it. An invalid pattern is a usage error.
+- `--ignore` skips more. It can be repeated and uses the same pattern style as `x-okf-recall-applies-to`, starting at `--root`. A pattern that matches a folder skips everything in it. A leading `./` and a trailing `/` are dropped. An invalid pattern or a leading `/` is a usage error.
 - `--ignore` affects only this search, not which knowledge files are read.
 - Symlinked folders are not followed.
 

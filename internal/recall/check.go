@@ -30,7 +30,10 @@ func (f Finding) String() string {
 // Project files that match one of the ignore patterns, which must be valid,
 // don't count when looking for path patterns that match nothing.
 func Check(root, docs string, ignore []string) []Finding {
-	files, findings := load(root, docs)
+	files, findings, misplaced := load(root, docs)
+	for _, p := range misplaced {
+		findings = append(findings, Finding{p, "never listed: the header must start on the first line", true})
+	}
 	dead := deadPatterns(root, files, ignore)
 	for _, f := range files {
 		warn := func(format string, args ...any) {

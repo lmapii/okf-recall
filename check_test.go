@@ -57,6 +57,11 @@ func TestCheckCommand(t *testing.T) {
 		{name: "ignore", doc: "b.md", header: backend, project: "backend/x.ts",
 			args: []string{"--ignore", "other/**", "--ignore", "backend/**", "--strict"}, code: 1, out: backendLine},
 		{name: "invalid ignore", doc: "a.md", header: good, args: []string{"--ignore", "["}, code: 1, errPart: `"["`},
+		{name: "ignore with trailing slash", doc: "b.md", header: backend, project: "backend/x.ts",
+			args: []string{"--ignore", "backend/"}, out: backendLine},
+		{name: "ignore with leading dot", doc: "b.md", header: backend, project: "backend/x.ts",
+			args: []string{"--ignore", "./backend/**"}, out: backendLine},
+		{name: "absolute ignore", doc: "a.md", header: good, args: []string{"--ignore", "/backend"}, code: 1, errPart: "start at --root"},
 		{name: "max", doc: "a.md", header: good, args: []string{"--max", "3"}, code: 1, errPart: "max"},
 		{name: "help", doc: "a.md", header: good, args: []string{"-h"}, out: usage},
 	} {

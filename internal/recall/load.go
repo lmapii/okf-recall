@@ -48,14 +48,16 @@ func (l *list) UnmarshalYAML(n *yaml.Node) error {
 // Load reads the headers of all stable knowledge files below docs, a folder
 // relative to root. Files that can't be used are described in warnings.
 func Load(root, docs string) (files []File, warnings []string) {
-	files, findings := load(root, docs)
+	files, findings, _ := load(root, docs)
 	for _, f := range findings {
 		warnings = append(warnings, f.String())
 	}
 	return files, warnings
 }
 
-func load(root, docs string) (files []File, findings []Finding) {
+// load also returns the paths of misplaced headers, which only Check reports:
+// for matching, these are files without a header.
+func load(root, docs string) (files []File, findings []Finding, misplaced []string) {
 	fail := func(path, message string) {
 		findings = append(findings, Finding{path, message, true})
 	}
@@ -91,13 +93,16 @@ func load(root, docs string) (files []File, findings []Finding) {
 			fail(full, err.Error())
 			return nil
 		}
+		if !ok && hasMisplacedHeader(data) {
+			misplaced = append(misplaced, full)
+		}
 		if ok && f.Status == "stable" {
 			f.Path = full
 			files = append(files, f)
 		}
 		return nil
 	})
-	return files, findings
+	return files, findings, misplaced
 }
 
 // parseHeader returns ok == false if data has no YAML header at all.
@@ -139,6 +144,13 @@ func parseHeader(data []byte) (f File, ok bool, err error) {
 		}
 	}
 	return f, true, nil
+}
+
+// hasMisplacedHeader reports whether blank lines come before the header.
+func hasMisplacedHeader(data []byte) bool {
+	data = bytes.TrimPrefix(data, []byte("\uFEFF"))
+	first, _, _ := bytes.Cut(bytes.TrimSpace(data), []byte("\n"))
+	return isFence(first)
 }
 
 func isFence(line []byte) bool {

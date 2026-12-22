@@ -20,7 +20,12 @@ func check(args []string, stdout io.Writer) (failed bool, err error) {
 	strict := fs.Bool("strict", false, "")
 	var ignore []string
 	fs.Func("ignore", "", func(p string) error {
-		if !doublestar.ValidatePattern(p) {
+		if strings.HasPrefix(p, "/") {
+			return errors.New("path patterns start at --root, without a leading /")
+		}
+		// Common spellings of a folder that would never match.
+		p = strings.TrimRight(strings.TrimPrefix(p, "./"), "/")
+		if p == "" || !doublestar.ValidatePattern(p) {
 			return errors.New("invalid path pattern")
 		}
 		ignore = append(ignore, p)
