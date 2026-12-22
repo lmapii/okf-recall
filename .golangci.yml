@@ -1,0 +1,13 @@
+version: "2"
+
+linters:
+  settings:
+    errcheck:
+      # Used for stdout and stderr, where a failed write can't be reported anyway.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintln
+
+formatters:
+  enable:
+    - gofmt
