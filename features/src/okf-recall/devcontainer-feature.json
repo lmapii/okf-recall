@@ -1,0 +1,17 @@
+{
+  "id": "okf-recall",
+  "version": "0.1.0",
+  "name": "okf-recall",
+  "description": "Installs okf-recall, which points a coding agent to relevant knowledge files.",
+  "documentationURL": "https://github.com/lmapii/okf-recall#in-a-container",
+  "licenseURL": "https://github.com/lmapii/okf-recall/blob/main/LICENSE",
+  "options": {
+    "version": {
+      "type": "string",
+      "proposals": ["latest"],
+      "default": "latest",
+      "description": "Release to install, such as 0.1.0. \"latest\" skips pre-releases."
+    }
+  },
+  "installsAfter": ["ghcr.io/devcontainers/features/common-utils"]
+}

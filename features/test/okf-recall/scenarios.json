@@ -1,0 +1,10 @@
+{
+  "debian": {
+    "image": "debian:trixie-slim",
+    "features": { "okf-recall": { "version": "0.1.0-rc.1" } }
+  },
+  "alpine": {
+    "image": "mcr.microsoft.com/devcontainers/base:alpine",
+    "features": { "okf-recall": { "version": "0.1.0-rc.1" } }
+  }
+}

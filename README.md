@@ -20,6 +20,29 @@ Or, with Go installed:
 go install github.com/lmapii/okf-recall@latest
 ```
 
+### In a container
+
+The hooks run where Claude Code runs. If that is a container, install okf-recall in the container, not on your computer.
+
+For a dev container, add this to `.devcontainer/devcontainer.json` and rebuild the container:
+
+```json
+"features": {
+  "ghcr.io/lmapii/okf-recall/okf-recall:0": { "version": "0.1.0-rc.1" }
+}
+```
+
+In your own Dockerfile, run the same install script as root:
+
+```dockerfile
+ADD https://raw.githubusercontent.com/lmapii/okf-recall/main/features/src/okf-recall/install.sh /tmp/install-okf-recall.sh
+RUN VERSION=0.1.0-rc.1 sh /tmp/install-okf-recall.sh
+```
+
+Without a version, both install the latest full release; pre-releases need their version. Debian, Ubuntu and Alpine images work as they are, others need `curl`.
+
+To check the installation, run `okf-recall --version` in the container. Then add the hooks as described under [Claude Code](#claude-code).
+
 ## Knowledge files
 
 One topic per Markdown file, anywhere below the knowledge folder:
@@ -92,6 +115,8 @@ git push origin v0.1.0
 ```
 
 GitHub runs all checks again, then publishes the release. A tag such as `v0.1.0-rc.1` makes a pre-release.
+
+The dev container Feature in `features/` has its own version and installs any release, so it only needs publishing when it changes itself: raise `version` in `devcontainer-feature.json`, merge, then start the "Dev container Feature" workflow on `main`.
 
 ## License
 
