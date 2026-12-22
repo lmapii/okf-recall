@@ -14,7 +14,7 @@ Relevant knowledge. Open what applies to your task before continuing.
 
 The agent decides what to open. okf-recall never inserts file contents, never blocks anything, and adds nothing if nothing matches. It is one small program that works offline, without a server, an index or an AI model of its own.
 
-It works automatically in [Claude Code](#claude-code). [Other agents](#other-agents) can call it as a command.
+It works automatically in Claude Code and GitHub Copilot. Other agents can call it as a command. See [Supported agents](#supported-agents).
 
 ## What is OKF?
 
@@ -58,7 +58,7 @@ See [What else you need](#what-else-you-need) for tools that cover some of this.
 
    Both print the list shown above.
 
-4. Add the [Claude Code hooks](#claude-code), so that this happens by itself.
+4. Add the hooks for [your agent](#supported-agents), so that this happens by itself.
 
 ## Install
 
@@ -72,7 +72,7 @@ go install github.com/lmapii/okf-recall@latest
 
 ### In a container
 
-The hooks run where Claude Code runs. If that is a container, install okf-recall in the container, not on your computer.
+The hooks run where the agent runs. If that is a container, install okf-recall in the container, not on your computer.
 
 For a dev container, add this to `.devcontainer/devcontainer.json` and rebuild the container:
 
@@ -91,7 +91,7 @@ RUN VERSION=0.1.0-rc.1 sh /tmp/install-okf-recall.sh
 
 Without a version, both install the latest full release; pre-releases need their version. Debian, Ubuntu and Alpine images work as they are, others need `curl`.
 
-To check the installation, run `okf-recall --version` in the container. Then add the hooks as described under [Claude Code](#claude-code).
+To check the installation, run `okf-recall --version` in the container. Then add the hooks for [your agent](#supported-agents).
 
 ## Writing knowledge files
 
@@ -124,7 +124,7 @@ For good matches:
 
 - Tags match whole words, ignoring case, with an optional plural "s".
 - Path patterns start at the project's root folder and use forward slashes. `*` stays within one folder level, `**` covers any depth.
-- Each file is listed once per session, separately for each subagent. After Claude Code compacts the conversation, files can be listed again.
+- Each file is listed once per session, separately for each subagent. After the agent compacts the conversation, files can be listed again.
 - At most 5 files are listed with their description, the rest by path only. `--max`, or `max` in the [config file](#config-file), changes that.
 
 ## Config file
@@ -152,7 +152,7 @@ Use either the file or the options, they are never mixed:
 
 The other options work in both cases. [Commands](#commands) lists all of them.
 
-Put patterns in quotes, because characters such as `*`, `{` and `#` have a special meaning in YAML. A mistake in the file, such as an unknown setting, is an error; the Claude Code hooks show it as a warning and work continues.
+Put patterns in quotes, because characters such as `*`, `{` and `#` have a special meaning in YAML. A mistake in the file, such as an unknown setting, is an error; the hooks report it as a warning and work continues.
 
 ## Checking your files
 
@@ -205,43 +205,15 @@ In GitHub Actions, the problems also appear on the pull request:
 
 With a [config file](#config-file), leave out `--docs docs/okf`.
 
-## Claude Code
+## Supported agents
 
-Claude Code can run a program on certain events, called [hooks](https://code.claude.com/docs/en/hooks). Create the [config file](#config-file), then add these to the project's `.claude/settings.json`:
+| Agent | Setup and limitations |
+| --- | --- |
+| Claude Code | [docs/claude-code.md](docs/claude-code.md) |
+| GitHub Copilot CLI | [docs/copilot.md](docs/copilot.md) |
+| GitHub Copilot in VS Code | The same as for the CLI, but [not tried yet](docs/copilot.md#not-tried-yet) |
 
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
-    ],
-    "PostToolUse": [
-      { "matcher": "Read|Edit|Write", "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
-    ],
-    "SessionStart": [
-      { "matcher": "compact", "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
-    ]
-  }
-}
-```
-
-Without a config file, add `"--docs", "docs/okf"` to the `args` of each hook instead.
-
-The first two find matching files for prompts and for opened files. The third lets files be listed again after the conversation was compacted, because the agent may have lost the earlier list.
-
-Observed with Claude Code 2.1.355 on Linux:
-
-- Start Claude Code in the workspace root. In a subfolder it doesn't load these hooks.
-- If okf-recall isn't installed, each hook reports a non-blocking error and work continues.
-- The list arrives after a file was edited, not before. Agents usually read a file first, so it normally comes in time.
-- Files the agent only sees in search results or through shell commands don't trigger a list.
-
-## Other agents
-
-Only Claude Code is supported directly. For any other agent, `okf-recall match` prints the same list as plain text. Call it from a script, or tell the agent in its instructions (such as `AGENTS.md`) to run it before starting a task:
+For any other agent, `okf-recall match` prints the same list as plain text. Call it from a script, or tell the agent in its instructions (such as `AGENTS.md`) to run it before starting a task:
 
 ```
 okf-recall match --docs docs/okf --prompt "<the task>" --file <code file>
@@ -283,6 +255,7 @@ In short: with few files, an index at the start of the session may be all you ne
 ```
 okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
 okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
+okf-recall hook copilot [--docs DIR] [--root DIR] [--max N]
 okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
 okf-recall --version
 ```
