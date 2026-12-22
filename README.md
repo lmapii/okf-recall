@@ -125,7 +125,34 @@ For good matches:
 - Tags match whole words, ignoring case, with an optional plural "s".
 - Path patterns start at the project's root folder and use forward slashes. `*` stays within one folder level, `**` covers any depth.
 - Each file is listed once per session, separately for each subagent. After Claude Code compacts the conversation, files can be listed again.
-- At most 5 files are listed with their description, the rest by path only. `--max` changes that.
+- At most 5 files are listed with their description, the rest by path only. `--max`, or `max` in the [config file](#config-file), changes that.
+
+## Config file
+
+To avoid repeating the same options, put them in a file called `.okf-recall.yaml` in the project's root folder:
+
+```yaml
+docs: docs/okf
+max: 5              # optional
+ignore:             # optional, only used by check
+  - "dist/**"
+  - "**/generated/**"
+```
+
+Then `--docs` is no longer needed:
+
+```
+okf-recall check
+```
+
+Use either the file or the options, they are never mixed:
+
+- **Without `--docs`,** the settings come from the file. Adding `--max` or `--ignore` is an error.
+- **With `--docs`,** the file is not used at all.
+
+The other options work in both cases. [Commands](#commands) lists all of them.
+
+Patterns that start with `*` need quotes. A mistake in the file, such as an unknown setting, is an error; the Claude Code hooks show it as a warning and work continues.
 
 ## Checking your files
 
@@ -162,6 +189,8 @@ To see whether a pattern matches, `check` looks at all files below the project's
 okf-recall check --docs docs/okf --ignore "dist/**" --ignore "**/generated/**"
 ```
 
+A longer list is easier to keep in the [config file](#config-file).
+
 In GitHub Actions, the problems also appear on the pull request:
 
 ```yaml
@@ -174,28 +203,32 @@ In GitHub Actions, the problems also appear on the pull request:
     okf-recall check --docs docs/okf
 ```
 
+With a [config file](#config-file), leave out `--docs docs/okf`.
+
 ## Claude Code
 
-Claude Code can run a program on certain events, called [hooks](https://code.claude.com/docs/en/hooks). Add these to the project's `.claude/settings.json`, and replace `docs/okf` if your knowledge folder is elsewhere:
+Claude Code can run a program on certain events, called [hooks](https://code.claude.com/docs/en/hooks). Create the [config file](#config-file), then add these to the project's `.claude/settings.json`:
 
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [
       { "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}", "--docs", "docs/okf"] }] }
+        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
     ],
     "PostToolUse": [
       { "matcher": "Read|Edit|Write", "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}", "--docs", "docs/okf"] }] }
+        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
     ],
     "SessionStart": [
       { "matcher": "compact", "hooks": [{ "type": "command", "command": "okf-recall",
-        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}", "--docs", "docs/okf"] }] }
+        "args": ["hook", "claude-code", "--root", "${CLAUDE_PROJECT_DIR}"] }] }
     ]
   }
 }
 ```
+
+Without a config file, add `"--docs", "docs/okf"` to the `args` of each hook instead.
 
 The first two find matching files for prompts and for opened files. The third lets files be listed again after the conversation was compacted, because the agent may have lost the earlier list.
 
@@ -248,13 +281,23 @@ In short: with few files, an index at the start of the session may be all you ne
 ## Commands
 
 ```
-okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
-okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
-okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
+okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
+okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
+okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
 okf-recall --version
 ```
 
-`--root` defaults to the current folder. `--max` (default 5) limits how many files are listed with a description; the rest are listed by path. `--session` makes `match` list each file only once per ID.
+Without `--docs`, the settings `docs`, `max` and `ignore` come from [`.okf-recall.yaml`](#config-file) in `--root`.
+
+| Option | Commands | In the config file | Meaning |
+| --- | --- | --- | --- |
+| `--docs DIR` | all | `docs` | Knowledge folder, relative to `--root`. Without it, the config file is used |
+| `--max N` | `match`, `hook` | `max` | How many files are listed with a description (default 5); the rest by path only |
+| `--ignore PATTERN` | `check` | `ignore` (a list) | Files to leave out when looking for patterns without matches; can be repeated |
+| `--root DIR` | all | – | Project folder, also where the config file is (default: current folder) |
+| `--strict` | `check` | – | Warnings also lead to exit code 1 |
+| `--prompt TEXT`, `--file PATH` | `match` | – | What to find knowledge files for; at least one is needed |
+| `--session ID` | `match` | – | List each file only once per ID |
 
 What was already listed is remembered in `okf-recall` in the user's cache folder, for up to 30 days.
 
