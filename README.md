@@ -25,7 +25,7 @@ OKF defines how knowledge is written down, not how an agent finds it. okf-recall
 ## What it is not
 
 - **Not a search engine or a memory.** It compares words and paths, not meaning, and never writes knowledge files. A file with poor tags and paths isn't found.
-- **Not an authoring tool or a validator.** It warns about headers it can't use, but doesn't check whether a file follows the OKF specification.
+- **Not an authoring tool or an OKF validator.** [`okf-recall check`](#checking-your-files) only covers what okf-recall itself uses, not the whole OKF specification.
 - **Not a judge of quality.** It skips drafts and deprecated files, but ignores OKF's fields for sources, verification and expiry (`stale_after`).
 - **Not a way to enforce rules.** The agent can ignore the list. If some files are binding, such as decisions, say so in the agent's instructions.
 
@@ -112,7 +112,7 @@ For good matches:
 
 - **Say when to read it** in the `description`. The agent decides from that line whether to open the file.
 - **Use the words people type** as `tags`, including synonyms. Avoid words that occur in every other prompt.
-- **Set at least one** of `tags` and `x-okf-recall-applies-to`. Without either, the file is never listed.
+- **Set at least one** of `tags` and `x-okf-recall-applies-to`. Without either, the file is never listed. [`okf-recall check`](#checking-your-files) finds such files.
 
 ## When a file is listed
 
@@ -126,6 +126,52 @@ For good matches:
 - Path patterns start at the project's root folder and use forward slashes. `*` stays within one folder level, `**` covers any depth.
 - Each file is listed once per session, separately for each subagent. After Claude Code compacts the conversation, files can be listed again.
 - At most 5 files are listed with their description, the rest by path only. `--max` changes that.
+
+## Checking your files
+
+A file with a mistake in its header is easily overlooked, because it just never gets listed. `okf-recall check` finds such files:
+
+```
+okf-recall check --docs docs/okf
+```
+
+It prints one line per problem, and nothing if all is well:
+
+```
+docs/okf/a.md: error: never listed: has neither tags nor x-okf-recall-applies-to
+docs/okf/b.md: warning: "backend/**" matches no file
+```
+
+| Problem | Level |
+| --- | --- |
+| The knowledge folder doesn't exist | Error |
+| The file can't be used: unreadable header, no `type`, unknown `status` or invalid path pattern | Error |
+| Neither `tags` nor `x-okf-recall-applies-to` is set | Error |
+| A path pattern matches no file in the project | Warning |
+| There is no `description` | Warning |
+| A tag contains a comma, as in `tags: a, b`: without brackets, this is one tag | Warning |
+
+Drafts and deprecated files are only checked for headers that can't be used.
+
+The exit code is 1 if there are errors, otherwise 0. A pattern without matches is only a warning because the code may not exist yet. With `--strict`, warnings lead to exit code 1 too.
+
+To see whether a pattern matches, `check` looks at all files below the project's root folder, except in `.git` and `node_modules`. Use `--ignore` to leave out more, such as build output. It takes the same kind of pattern as `x-okf-recall-applies-to` and can be repeated. Keep the quotes, otherwise the shell may replace the pattern:
+
+```
+okf-recall check --docs docs/okf --ignore "dist/**" --ignore "**/generated/**"
+```
+
+In GitHub Actions, the problems also appear on the pull request:
+
+```yaml
+- uses: actions/checkout@v7
+- uses: actions/setup-go@v7
+  with:
+    go-version: stable
+- run: |
+    go install github.com/lmapii/okf-recall@latest
+    okf-recall check --docs docs/okf
+```
 
 ## Claude Code
 
@@ -171,10 +217,18 @@ That is less reliable, because the agent has to remember to do it.
 
 ## What else you need
 
-okf-recall is only as useful as the files it points to. For everyday use, two things are missing here:
+okf-recall is only as useful as the files it points to. Two things are not included:
 
 - **Help with writing and maintaining the files.** The OKF project has [agent skills](https://github.com/open-knowledge-format/open-knowledge-format/tree/main/skills) for this: `okf-generate` writes and updates files, `okf-consume` answers questions from them. They don't know what okf-recall needs, so ask for a `description` that says when to read the file, `tags` that people would type, and `x-okf-recall-applies-to`. A skill that covers this doesn't exist yet.
-- **Validation, ideally in CI.** `okf-generate` includes a validation script, and [okf-skills](https://github.com/ekar-is/okf-skills) has a GitHub Action. Neither checks what only okf-recall uses, for example whether a path pattern still matches any code.
+- **Validation against the OKF specification (optional).** [`okf-recall check`](#checking-your-files) covers what okf-recall uses, but not, for example, links to missing files. For that, add the GitHub Action of [okf-skills](https://github.com/ekar-is/okf-skills) to your workflow:
+
+  ```yaml
+  - uses: ekar-is/okf-skills@v1
+    with:
+      bundle: docs/okf
+  ```
+
+  The alternative is the script `validate.py` that comes with `okf-generate`. It needs Python with PyYAML, and has to be copied into your project.
 
 ## Related projects
 
@@ -195,6 +249,7 @@ In short: with few files, an index at the start of the session may be all you ne
 ```
 okf-recall match --docs DIR [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
 okf-recall hook claude-code --docs DIR [--root DIR] [--max N]
+okf-recall check --docs DIR [--root DIR] [--strict] [--ignore PATTERN]...
 okf-recall --version
 ```
 
