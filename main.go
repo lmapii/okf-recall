@@ -11,6 +11,7 @@ import (
 	"runtime/debug"
 
 	"github.com/lmapii/okf-recall/internal/claudecode"
+	"github.com/lmapii/okf-recall/internal/codex"
 	"github.com/lmapii/okf-recall/internal/copilot"
 	"github.com/lmapii/okf-recall/internal/recall"
 )
@@ -19,6 +20,7 @@ const usage = `Usage:
   okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
   okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
   okf-recall hook copilot [--docs DIR] [--root DIR] [--max N]
+  okf-recall hook codex [--docs DIR] [--root DIR] [--max N]
   okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
   okf-recall --version
 
@@ -27,7 +29,7 @@ Without --docs, the settings docs, max and ignore come from .okf-recall.yaml in 
 
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
-// run never returns 2: Claude Code and Copilot can take that as a request to block.
+// run never returns 2: agents can take that as a request to block.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) >= 1 && args[0] == "match" {
 		if err := match(args[1:], stdout, stderr); err != nil {
@@ -172,6 +174,7 @@ type adapter struct {
 var adapters = map[string]adapter{
 	"claude-code": {claudecode.Run, claudecode.Warn},
 	"copilot":     {copilot.Run, copilot.Warn},
+	"codex":       {codex.Run, codex.Warn},
 }
 
 func hook(a adapter, args []string, event []byte, stdout io.Writer) (err error) {
