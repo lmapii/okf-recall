@@ -1,5 +1,16 @@
 # okf-recall
 
+> [!WARNING]
+> **okf-recall is deprecated and no longer maintained.** One sentence in your agent's instructions does the job as well, without hooks or another program. In our test, agents with this sentence opened the right knowledge file in 20 of 20 tasks. okf-recall's tags had matched it in 2 of the same 20.
+>
+> Put this into `AGENTS.md` or `CLAUDE.md`, and replace `doc/adr` with your folder:
+>
+> ```
+> Decisions that the code doesn't explain are in `doc/adr`. Before you plan or change behaviour, run `grep -rE '^(title|description|status):' doc/adr` and open every record that could apply, even if the task doesn't mention it. If the task contradicts a record, say so first.
+> ```
+>
+> [Why okf-recall is deprecated](docs/deprecation.md) has the history, the tests and their limits, and how to remove okf-recall. The rest of this page describes the last state of the project.
+
 okf-recall tells a coding agent which of your project's knowledge files matter for the task at hand, at the moment they matter.
 
 Agents are good at finding code, because names, imports and errors lead from one file to the next. Usually nothing in the code leads to written knowledge, such as a decision, a convention or the meaning of an order state. The agent doesn't know the file exists, so it never looks for it. Listing every file in the agent's instructions works for ten files, but not for three hundred.
