@@ -28,6 +28,8 @@ The first two find matching files for prompts and for opened files. The third le
 
 **Trust the folder** when Copilot asks. Until then, it skips the project's hooks.
 
+**Start Copilot in the folder that contains `.github`,** or in a subfolder of the same repo. It can also be a workspace folder with several repos, and the knowledge can have its own repo. In one of the repos inside the workspace, Copilot doesn't load the workspace's hooks.
+
 Observed with Copilot CLI 1.0.129 on Linux:
 
 - The list arrives after a file was edited, not before. Agents usually read a file first, so it normally comes in time. For a new file, it comes after the file was written.

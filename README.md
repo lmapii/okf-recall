@@ -14,7 +14,7 @@ Relevant knowledge. Open what applies to your task before continuing.
 
 The agent decides what to open. okf-recall never inserts file contents, never blocks anything, and adds nothing if nothing matches. It is one small program that works offline, without a server, an index or an AI model of its own.
 
-It works automatically in Claude Code and GitHub Copilot. Other agents can call it as a command. See [Supported agents](#supported-agents).
+It works automatically in Claude Code, Codex and GitHub Copilot. Other agents can call it as a command. See [Supported agents](#supported-agents).
 
 ## What is OKF?
 
@@ -210,6 +210,7 @@ With a [config file](#config-file), leave out `--docs docs/okf`.
 | Agent | Setup and limitations |
 | --- | --- |
 | Claude Code | [docs/claude-code.md](docs/claude-code.md) |
+| Codex CLI | [docs/codex.md](docs/codex.md) |
 | GitHub Copilot CLI | [docs/copilot.md](docs/copilot.md) |
 | GitHub Copilot in VS Code | The same as for the CLI, with **Copilot** as the session target, but [not tried yet](docs/copilot.md#not-tried-yet) |
 
@@ -256,6 +257,7 @@ In short: with few files, an index at the start of the session may be all you ne
 okf-recall match [--docs DIR] [--prompt TEXT] [--file PATH] [--root DIR] [--max N] [--session ID]
 okf-recall hook claude-code [--docs DIR] [--root DIR] [--max N]
 okf-recall hook copilot [--docs DIR] [--root DIR] [--max N]
+okf-recall hook codex [--docs DIR] [--root DIR] [--max N]
 okf-recall check [--docs DIR] [--root DIR] [--strict] [--ignore PATTERN]...
 okf-recall --version
 ```
