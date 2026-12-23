@@ -2,7 +2,7 @@
 
 Date: 2026-12-23.
 
-okf-recall was built to tell coding agents which knowledge files matter for a task. We stopped because **one sentence in `AGENTS.md` does this as well as anything we could build.** In our test, agents with that sentence opened the right file in 20 of 20 tasks. okf-recall's tags had matched the right file in 2 of the same 20.
+okf-recall was built to tell coding agents which knowledge files matter for a task. We stopped because **a short paragraph in `AGENTS.md` does this as well as anything we could build.** In our tests, agents with such a paragraph opened the right file in 58 of 60 runs, over 20 different tasks. okf-recall's tags had matched the right file in 2 of the same 20 tasks.
 
 This document records what to use instead, how the project got here, what we tested, and what others found.
 
@@ -13,6 +13,8 @@ This document records what to use instead, how the project got here, what we tes
 - [Why we stopped](#why-we-stopped)
 - [Test 1: how to find the right file](#test-1-how-to-find-the-right-file)
 - [Test 2: does the agent look by itself?](#test-2-does-the-agent-look-by-itself)
+- [Test 3: a command or plain words?](#test-3-a-command-or-plain-words)
+- [What the tests don't show](#what-the-tests-dont-show)
 - [Alternatives we rejected](#alternatives-we-rejected)
 - [What others found](#what-others-found)
 - [When to look at this again](#when-to-look-at-this-again)
@@ -22,19 +24,23 @@ This document records what to use instead, how the project got here, what we tes
 
 Put this into the project's `AGENTS.md` or `CLAUDE.md`, and replace `doc/adr` with your folder:
 
-> Decisions that the code doesn't explain are in `doc/adr`. Before you plan or change behaviour, run `grep -rE '^(title|description|status):' doc/adr` and open every record that could apply, even if the task doesn't mention it. If the task contradicts a record, say so first.
+> Decisions that the code doesn't explain are in `doc/adr`. Every record starts with a `title`, a `description` and a `status`. Before you plan or change behaviour, go through the titles and descriptions of all records instead of only searching for words from the task. Open every record that could apply, even if the task doesn't mention it. If the task contradicts a record, say so first.
 
 If the folder holds more than decisions, say so. The tested version began with "Decisions, conventions, known problems and how-tos that the code doesn't explain are in `okf`".
+
+It deliberately names no command, so that each agent can use its own way to search, now and in future versions. **For several hundred files,** a version with a command is cheaper, but missed a file now and then, see [test 3](#test-3-a-command-or-plain-words):
+
+> Decisions that the code doesn't explain are in `doc/adr`. Before you plan or change behaviour, run `grep -rE '^(title|description|status):' doc/adr` and open every record that could apply, even if the task doesn't mention it. If the task contradicts a record, say so first.
 
 What we think makes it work, although we didn't test the parts separately:
 
 - It says **when** to look: before planning or changing behaviour.
-- It gives the **exact command**, so there is nothing to work out.
+- It says **what to look at**: all titles and descriptions. An agent that only searches for words from the task misses files that use other words.
 - It says that the task **may not mention** the record. That is the normal case.
 
 For the files themselves:
 
-- Give each file a `title` and a one-sentence `description`, each on one line. `grep` only shows the first line of a longer one.
+- Give each file a `title` and a one-sentence `description`, each on one line. Simple searches only show the first line of a longer one.
 - An index isn't needed. The test had none.
 - To tie a record to certain code, name the record in a comment there. That works with every agent.
 
@@ -67,7 +73,7 @@ All of this happened within about a day. Times are UTC.
 | 19:49 – 19:55 | GitHub Copilot hook (#6) | Copilot users had to rely on the agent remembering to call `match` |
 | Evening | Test 1, and a design for a catalogue instead of tags | Tags matched too much or nothing |
 | 23 Dec, 07:00 | Codex hook (#7) | The third agent from the original request |
-| Later that day | Review of the catalogue design, test 2, deprecation | See below |
+| Later that day | Review of the catalogue design, tests 2 and 3, deprecation | See below |
 
 Two things stand out. Most of the work after the first version went into **getting the list to the agent and keeping the headers correct**, not into finding the right file. And we first measured whether the right file is found after two pre-releases.
 
@@ -104,7 +110,7 @@ In all three, the list arrives after a file was changed, not before.
 
 **It would have needed constant maintenance.** Three harnesses with different events, tools, limits and trust rules, all changing quickly. One of the three hooks depends on behaviour that its documentation denies.
 
-**It was no longer simple, or built to last.** Many decisions about hooks were made by coding agents, based on what they observed. Checking them would have meant learning the details of every harness. okf-recall was meant to be simple, and to keep working while agents change. It had become neither: every new harness added rules of its own, and any update could break them. A sentence in plain language has a much better chance of outliving the current generation of agents.
+**It was no longer simple, or built to last.** Many decisions about hooks were made by coding agents, based on what they observed. Checking them would have meant learning the details of every harness. okf-recall was meant to be simple, and to keep working while agents change. It had become neither: every new harness added rules of its own, and any update could break them. It was no longer clear when and how knowledge reaches a prompt. A sentence in plain language has a much better chance of outliving the current generation of agents.
 
 ## Test 1: how to find the right file
 
@@ -134,7 +140,7 @@ This led to the [catalogue design](superpowers/specs/2026-12-22-catalogue-design
 | --- | --- |
 | No pointer | None |
 | Plain pointer | "Project knowledge is in `okf/`." |
-| Sentence | The sentence [above](#what-to-use-instead), for the folder `okf` |
+| Command | The version with `grep` [above](#what-to-use-instead), for the folder `okf` |
 | Catalogue | Path, title and description of all 371 files |
 
 The repo's own agent instructions, agent settings and all index files were removed first, so that nothing else led to the knowledge. A file counts as found if the agent opened it before its first attempt to change something.
@@ -143,23 +149,45 @@ The repo's own agent instructions, agent settings and all index files were remov
 | --- | --- | --- | --- | --- |
 | No pointer | 8 of 20 | 1.6 | 26 s | 12,900 tokens |
 | Plain pointer | 15 of 20 | 3.0 | 38 s | 12,900 tokens |
-| **Sentence** | **20 of 20** | 3.8 | 18 s | 13,000 tokens |
+| **Command** | **20 of 20** | 3.8 | 18 s | 13,000 tokens |
 | Catalogue | 20 of 20 | 2.6 | 19 s | 54,300 tokens |
 
-- **The sentence did as well as the catalogue,** with about 41,000 tokens less at the start.
-- **How the pointer is written matters.** The plain one missed 5 files that the sentence found.
+- **The command version did as well as the catalogue,** with about 41,000 tokens less at the start.
+- **How the pointer is written matters.** The plain one missed 5 files that the command version found. In three of these, the agent only searched for words that fit the task. In one it listed the folder names and stopped there, and in one it didn't look at all.
 - **No version opened a knowledge file in the 5 tasks where none applies.**
 - **It works for a large bundle.** The output of the `grep` command was too long to be shown in full. The agents then searched again with narrower terms.
 
-### What these tests don't show
+## Test 3: a command or plain words?
 
-- Test 2 ran each task once. 20 of 20 can still mean that some files would be missed in more runs.
-- Only one repo, one model and Claude Code. The sentence wasn't tested in Codex or Copilot.
+23 December 2026. The question: should the instructions name a command, or only say what to look for? A command ties the advice to the tools of today. Plain words let agents use whatever they are good at, also in future versions.
+
+**Setup:** as in test 2, with both versions run again side by side. The one in plain words is the one recommended [above](#what-to-use-instead), for the folder `okf`.
+
+| | Plain words | Command |
+| --- | --- | --- |
+| Right file opened | **20 of 20** | 18 of 20 |
+| Knowledge files opened per task | 3.5 | 3.7 |
+| Median time per task | 24 s | 17 s |
+| Median cost per task, at API prices | $0.30 | $0.11 |
+| Median of the largest context in a task | 76,000 tokens | 36,000 tokens |
+| Tasks without a matching file in which one was opened | 0 of 5 | 0 of 5 |
+
+- **Plain words work at least as well.** The agents chose their own ways to list all titles and descriptions, and needed no help with that. 20 against 18 is too close to call them better.
+- **Both misses of the command version have the same cause.** The output for 371 files was cut off, so the agent filtered it by words from the task, and the right file uses other words.
+- **Thoroughness has a price.** With plain words, agents usually read the whole list, about as much text as the catalogue. Unlike the catalogue, this only happens when a task needs it. The cost depends on the number of files: at about 110 tokens per file, 50 files need about 5,500 tokens.
+- **The command version got 20 of 20 in test 2 and 18 of 20 here.** Differences of one or two files between versions mean nothing in tests of this size.
+
+We recommend plain words, because most projects have far fewer than 371 files, and because the advice should outlive the tools.
+
+## What the tests don't show
+
+- Tests 2 and 3 ran each task once per version. Even 20 of 20 can mean that some files would be missed in more runs.
+- Only one repo, one model and Claude Code. Nothing was tested in Codex or Copilot.
 - The tasks were written by someone who had seen the headers of the knowledge files.
 - They show that agents open the right file, not that their work gets better.
 - `CLAUDE.md` wasn't loaded in the test sessions, so its text was added to the system prompt instead, for all versions. That may carry more weight than a real `CLAUDE.md`.
-- Test 2 didn't include okf-recall's hooks. Its reminders for opened files were never measured.
-- In three runs the connection failed for a moment, after the right file had been opened. This affects only their times, which is why the table shows medians.
+- Tests 2 and 3 didn't include okf-recall's hooks. Its reminders for opened files were never measured.
+- In three runs of test 2 the connection failed for a moment, after the right file had been opened. This affects only their times, which is why the tables show medians.
 
 The test scripts and transcripts are not part of this repo. The tasks are in the [appendix](#appendix-the-test-tasks).
 
@@ -167,11 +195,11 @@ The test scripts and transcripts are not part of this repo. The tasks are in the
 
 | Alternative | Why not |
 | --- | --- |
-| **Catalogue through hooks**, the [last design](superpowers/specs/2026-12-22-catalogue-design.md) | No better than the sentence in test 2. Costs its full size in every session. Claude Code [limits](https://code.claude.com/docs/en/hooks) each hook output to 10,000 characters, so a large catalogue would have to be split over several hooks |
+| **Catalogue through hooks**, the [last design](superpowers/specs/2026-12-22-catalogue-design.md) | No better than a short pointer in tests 2 and 3. Costs its full size in every session. Claude Code [limits](https://code.claude.com/docs/en/hooks) each hook output to 10,000 characters, so a large catalogue would have to be split over several hooks |
 | **Catalogue of complete headers** | 2.7 times the size of titles and descriptions in `effected`. Much of the rest is dates, hashes and names of reviewers |
 | **A skill that prints the catalogue on request** | Agents often don't use a skill by themselves, see [Vercel's test](#what-others-found). Codex no longer shows skill descriptions to the model by default. The instructions would need a line that points to the skill, and that line can do the job itself |
 | **A setting that stops the agent from using the skill** | It exists, but is set by the skill's author, and differently in each harness. In Claude Code, the [user's own setting](https://code.claude.com/docs/en/skills) doesn't cover skills from marketplace plugins |
-| **A generated `index.md`** | OKF [already defines it](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md), and other tools can generate it. It has to be kept up to date, and wasn't needed in test 2. It is the first thing to try if the sentence isn't enough |
+| **A generated `index.md`** | OKF [already defines it](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md), and other tools can generate it. It has to be kept up to date, and wasn't needed in our tests. It is the first thing to try if the paragraph isn't enough |
 | **An overview of the tags** | Tags are too general to choose a file by |
 | **Keywords in a field of their own** | Found half of the files in test 1, and someone has to write them |
 | **A small model that chooses files for each prompt** | Needs network access and an account, and delays every prompt |
@@ -186,7 +214,7 @@ Read on 23 December 2026. We didn't repeat any of these tests.
 - **Vercel, [AGENTS.md outperforms skills in our agent evals](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals).** In a test with Next.js documentation, the agent never invoked the available skill in 56% of cases, and the skill brought no improvement (53% of tasks passed, with and without). With an instruction in `AGENTS.md` to use the skill, 79% passed. With an index of the documentation in `AGENTS.md`, 100% passed. They also saw that small changes in wording made a large difference.
 - **Anthropic, [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents).** Describes giving agents references and letting them load content "just in time". Claude Code combines both: `CLAUDE.md` is loaded at the start, and tools such as `grep` find the rest, "effectively bypassing the issues of stale indexing".
 - **OpenAI, [Build skills](https://developers.openai.com/codex/skills.md).** Since version 0.176.0, Codex CLI leaves skill descriptions out of the model's first list of skills by default. A skill is then chosen by its name alone.
-- **[claude-mega-brain](https://github.com/guhcostan/claude-mega-brain),** a similar project that loads an index through a hook. In its own benchmark, agents that explored plain files with tools also reached 100% accuracy. The index saved tokens and time. In our test, the catalogue saved no time compared with the sentence.
+- **[claude-mega-brain](https://github.com/guhcostan/claude-mega-brain),** a similar project that loads an index through a hook. In its own benchmark, agents that explored plain files with tools also reached 100% accuracy. The index saved tokens and time. In our test, the catalogue saved no time compared with the command version.
 
 **Against it, or a warning**
 
@@ -200,7 +228,7 @@ Read on 23 December 2026. We didn't repeat any of these tests.
 
 ## When to look at this again
 
-- Agents miss records in real work although the sentence is in place. Try a generated `index.md` first.
+- Agents miss records in real work although the paragraph is in place. Try a generated `index.md` first.
 - The harnesses agree on one way to add context, so that one setup works everywhere.
 - Someone measures that reminders for opened files improve the work, not only the number of files opened.
 
@@ -208,7 +236,7 @@ Then start with the measurement, before building anything.
 
 ## Appendix: the test tasks
 
-The right file is given without `okf/` and `.md`. "Tags" and "Keywords" are from test 1, "No pointer" and "Plain pointer" from test 2. In test 2, the sentence and the catalogue led to the right file in every task.
+The right file is given without `okf/` and `.md`. "Tags" and "Keywords" are from test 1, "No pointer" and "Plain pointer" from test 2. In test 2, the command version and the catalogue led to the right file in every task, in test 3 the version in plain words. There, the command version missed `decisions/bundler-bootstraps-from-source` and `gotchas/action-silent-scope-and-encoding-failures`.
 
 | Task | Right file | Tags | Keywords | No pointer | Plain pointer |
 | --- | --- | --- | --- | --- | --- |
