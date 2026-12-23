@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Status: rejected on 2026-12-23, never built.
 
-**Outcome:** the benchmark from [Afterwards](#afterwards) ran first, with a script. A single sentence in the agent's instructions led to the right file in 20 of 20 tasks, the same as the full catalogue, with about 41,000 tokens less at the start. okf-recall was deprecated instead. See [docs/deprecation.md](../../deprecation.md). The design below is unchanged.
+**Outcome:** the benchmark from [Afterwards](#afterwards) ran first, with a script. A short pointer in the agent's instructions led to the right file about as often as the full catalogue, without its 41,000 tokens at the start of every session. okf-recall was deprecated instead. See [docs/deprecation.md](../../deprecation.md). The design below is unchanged.
 
 ## Why
 
