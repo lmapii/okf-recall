@@ -2,7 +2,6 @@
 package main
 
 import (
-	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -171,13 +170,8 @@ type adapter struct {
 }
 
 var adapters = map[string]adapter{
-	"claude-code": {
-		run: func(event []byte, out io.Writer, p recall.Project) error {
-			return claudecode.Run(bytes.NewReader(event), out, p.Root, p.Docs, p.Max)
-		},
-		warn: func(_ []byte, out io.Writer, err error) { claudecode.Warn(out, err) },
-	},
-	"copilot": {copilot.Run, copilot.Warn},
+	"claude-code": {claudecode.Run, claudecode.Warn},
+	"copilot":     {copilot.Run, copilot.Warn},
 }
 
 func hook(a adapter, args []string, event []byte, stdout io.Writer) (err error) {
