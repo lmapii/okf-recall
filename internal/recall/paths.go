@@ -96,3 +96,15 @@ func PromptPaths(prompt string) []string {
 	}
 	return found
 }
+
+var patchFileRE = regexp.MustCompile(`(?m)^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\r?$`)
+
+// PatchPaths returns the files a patch in the format of the apply_patch tool
+// changes, as written. Codex and Copilot both have this tool.
+func PatchPaths(patch string) []string {
+	var paths []string
+	for _, m := range patchFileRE.FindAllStringSubmatch(patch, -1) {
+		paths = append(paths, m[1])
+	}
+	return paths
+}

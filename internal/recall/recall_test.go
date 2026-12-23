@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -282,5 +283,13 @@ func TestSingleItemLists(t *testing.T) {
 		if got := filePaths(Match(files, c.prompt, c.paths)); len(got)+len(c.want) > 0 && !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%q %q: got %q, want %q", c.prompt, c.paths, got, c.want)
 		}
+	}
+}
+
+func TestPatchPaths(t *testing.T) {
+	got := PatchPaths("*** Begin Patch\r\n*** Add File: other.txt\r\n+x\r\n*** Update File: old.ts\r\n*** Move to: backend/new name.ts\r\n@@\r\n-1\r\n+2\r\n*** Delete File: gone.ts\r\n*** End Patch\r\n")
+	want := []string{"other.txt", "old.ts", "backend/new name.ts", "gone.ts"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

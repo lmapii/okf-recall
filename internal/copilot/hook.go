@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"regexp"
 	"strings"
 
 	"github.com/lmapii/okf-recall/internal/recall"
@@ -87,8 +86,6 @@ func write(out io.Writer, list string, warnings []string) error {
 	return json.NewEncoder(out).Encode(output{strings.Join(parts, "")})
 }
 
-var patchFileRE = regexp.MustCompile(`(?m)^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\r?$`)
-
 // toolPaths returns the files a tool was used on: view, edit and create have a
 // path, apply_patch gets the patch itself.
 func toolPaths(args json.RawMessage) []string {
@@ -102,9 +99,5 @@ func toolPaths(args json.RawMessage) []string {
 	if json.Unmarshal(args, &patch) != nil {
 		return nil
 	}
-	var paths []string
-	for _, m := range patchFileRE.FindAllStringSubmatch(patch, -1) {
-		paths = append(paths, m[1])
-	}
-	return paths
+	return recall.PatchPaths(patch)
 }
